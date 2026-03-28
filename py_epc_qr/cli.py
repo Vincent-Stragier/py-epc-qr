@@ -6,6 +6,7 @@ import sys
 import typing
 
 from py_epc_qr import __version__
+from py_epc_qr.api import serve_api
 from py_epc_qr.checks import (
     check_amount,
     check_beneficiary,
@@ -102,7 +103,18 @@ def main():
     subparsers.add_parser("version", help="Show version and exit.")
 
     # --- API Subcommand ---
-    subparsers.add_parser("api", help="Start the API server.")
+    api_parser = subparsers.add_parser("api", help="Start the API server.")
+    api_parser.add_argument(
+        "--host",
+        default="0.0.0.0",
+        help="Host to bind the API server to.",
+    )
+    api_parser.add_argument(
+        "--port",
+        default=8000,
+        type=int,
+        help="Port to bind the API server to.",
+    )
 
     # Check if no arguments were passed
     if len(sys.argv) == 1:
@@ -114,11 +126,14 @@ def main():
     # Routing logic
     if args.command == "create":
         create_command(args)
+
     elif args.command == "version":
         print(f"py-epc-qr v{__version__}")
+
     elif args.command == "api":
         print("Starting API server...")
-        # Add your API start logic here
+        serve_api(host=args.host, port=args.port)
+
     else:
         # This catches cases where a subcommand is missing
         # even if flags were passed

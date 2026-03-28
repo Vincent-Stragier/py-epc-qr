@@ -13,6 +13,8 @@ dependencies = [
     "PyYAML>=6.0",
     "pyqrcode>=1.2.1",
     "pypng>=0.20220715.0",
+    "fastapi>=0.135.2",
+    "uvicorn>=0.42.0",
 ]
 
 [project.optional-dependencies]

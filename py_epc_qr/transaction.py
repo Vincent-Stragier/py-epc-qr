@@ -112,11 +112,11 @@ class epc_qr:
         buffer = io.BytesIO()
 
         match extension:
-            case ".png":
+            case "png":
                 qr.png(buffer, scale=8)
-            case ".svg":
+            case "svg":
                 qr.svg(buffer, scale=8)
-            case ".eps":
+            case "eps":
                 qr.eps(buffer, scale=8)
             case _:
                 raise ValueError(f"Unsupported file extension: {extension}")
