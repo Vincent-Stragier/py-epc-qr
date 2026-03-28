@@ -45,7 +45,8 @@ def generate_qr():
             buffer = qr.to_qr_io(extension=fmt)
             buffer.seek(0)  # Ensure we are at the start of the stream
 
-            # send_file handles the Content-Type and download headers beautifully
+            # send_file handles the Content-Type
+            # and download headers beautifully
             return send_file(
                 buffer,
                 mimetype=media_types[fmt],
