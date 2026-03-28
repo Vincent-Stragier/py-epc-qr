@@ -141,7 +141,9 @@ class TestEpcQr:
         Then an exception is raised
         """
         with pytest.raises(ValueError):
-            epc_qr(value, 1, "", "", get_valid_dummy_iban(), "", "", "", "", "")
+            epc_qr(
+                value, 1, "", "", get_valid_dummy_iban(), "", "", "", "", ""
+            )
 
     def test_epc_qr_version_001_with_empty_bic_raises_exception(self):
         """
@@ -150,7 +152,9 @@ class TestEpcQr:
         Then an exception is raised
         """
         with pytest.raises(AssertionError):
-            epc_qr("001", 1, "", "", get_valid_dummy_iban(), 10.00, "", "", "", "")
+            epc_qr(
+                "001", 1, "", "", get_valid_dummy_iban(), 10.00, "", "", "", ""
+            )
 
     @pytest.mark.parametrize(
         "value", ["123", "DEA1", "DE12%", "DE12" + "a" * 31, "Hallo ,:"]
@@ -180,7 +184,9 @@ class TestEpcQr:
         When creating an epc qr
         Then everything works fine
         """
-        epc_qr_src = consumer_epc_qr.from_yaml("tests/template_version_002.yaml")
+        epc_qr_src = consumer_epc_qr.from_yaml(
+            "tests/template_version_002.yaml"
+        )
         epc_qe_tgt = consumer_epc_qr(
             beneficiary="Wikimedia Foerdergesellschaft",
             iban="DE33100205000001194700",

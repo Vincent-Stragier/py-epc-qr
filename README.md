@@ -81,7 +81,7 @@ The last lines show the available commands.
 The core functionality lies behind `create`, for which you can call again the `help`.
 
 ```bash
-epcqr create --help     
+epcqr create --help
 Usage: epcqr create [OPTIONS]
 
   Create EPC-compliant QR code for IBAN-based wire transfer within European
@@ -119,4 +119,3 @@ epc_qr.to_qr()
 ```
 
 The relevant functions are gathered in [`transaction.py`](py_epc_qr/transaction.py)
-

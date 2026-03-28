@@ -1,6 +1,9 @@
 """Implements the command line interface (CLI)."""
 
-import typer
+import argparse
+import pathlib
+import sys
+import typing
 
 from py_epc_qr import __version__
 from py_epc_qr.checks import (
@@ -12,61 +15,111 @@ from py_epc_qr.checks import (
 )
 from py_epc_qr.transaction import consumer_epc_qr
 
-app = typer.Typer()
 
-
-@app.command()
-def create(
-    out: str = typer.Option(
-        default="qr.png",
-        help="name of generated qr png file",
-    ),
-    from_yaml: str = typer.Option(
-        default="",
-        help="specify yaml file from which to create qr",
-    ),
-):
+def robust_prompt(text, val_func, error_msg, converter=str) -> typing.Any:
     """
-    Create EPC-compliant QR code for IBAN-based wire transfer within European economic area.
+    Helper to mimic typer.prompt with validation and re-entry.
     """
+    while True:
+        try:
+            user_input = input(f"{text}: ").strip()
+            converted_val = converter(user_input)
 
-    if from_yaml:
-        typer.echo("creating qr code from yaml...")
-        epc = consumer_epc_qr.from_yaml(from_yaml)
+            if validate_prompt(val_func(converted_val)):
+                return converted_val
+
+            print(f"Error: {error_msg}")
+
+        except (ValueError, TypeError):
+            print("Error: Invalid input format.")
+
+
+def create_command(args):
+    """Logic for the 'create' subcommand."""
+    if args.from_yaml:
+        print("Creating qr code from yaml...")
+        epc = consumer_epc_qr.from_yaml(args.from_yaml)
+
     else:
-        beneficiary = typer.prompt("Enter the beneficiary", type=str)
-        if not validate_prompt(check_beneficiary(beneficiary)):
-            typer.echo("The beneficiary is not valid.")
-            raise typer.Exit(code=1)
-        iban = typer.prompt("Enter the IBAN", type=str)
-        if not validate_prompt(check_iban(iban)):
-            typer.echo("The IBAN appears incorrect.")
-            raise typer.Exit(code=1)
-        amount = typer.prompt("Enter the amount", type=float)
-        if not validate_prompt(check_amount(amount)):
-            typer.echo("The amount appears incorrect (must be float).")
-            raise typer.Exit(code=1)
-        remittance = typer.prompt("Enter reason for payment", type=str)
-        if not validate_prompt(check_remittance_unstructured(remittance)):
-            typer.echo("The value for the remittance appears incorrect.")
-            raise typer.Exit(code=1)
+        beneficiary = robust_prompt(
+            "Enter the beneficiary",
+            check_beneficiary,
+            "The beneficiary is not valid.",
+        )
+
+        iban = robust_prompt(
+            "Enter the IBAN", check_iban, "The IBAN appears incorrect."
+        )
+
+        amount: float = robust_prompt(
+            "Enter the amount",
+            check_amount,
+            "The amount appears incorrect (must be a number).",
+            converter=float,
+        )
+
+        remittance = robust_prompt(
+            "Enter reason for payment",
+            check_remittance_unstructured,
+            "The value for the remittance appears incorrect.",
+        )
+
         epc = consumer_epc_qr(beneficiary, iban, amount, remittance)
 
-    epc.to_qr(out)
-    typer.echo(f"🎉🎉🎉 You may view your png {out} 🎉🎉🎉")
+    epc.to_qr(args.output)
+    print(epc.to_qr_terminal_text())
+    output_path = pathlib.Path(args.output).absolute()
+    print(f"🎉🎉🎉 You may view your QR code at '{output_path}' 🎉🎉🎉")
 
 
-@app.command()
-def version():
-    """
-    Show version and exit.
-    """
-    typer.echo(f"py-epc-qr v{__version__}")
-    raise typer.Exit()
-
-
-@app.callback()
 def main():
-    """
-    Create EPC-compliant QR codes for wire transfers.
-    """
+    parser = argparse.ArgumentParser(
+        description="Create EPC-compliant QR codes for wire transfers.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+
+    subparsers = parser.add_subparsers(
+        dest="command", help="Available commands"
+    )
+
+    # --- Create Subcommand ---
+    create_parser = subparsers.add_parser(
+        "create",
+        help="Create EPC-compliant QR code for IBAN-based wire transfer.",
+    )
+    create_parser.add_argument(
+        "--output",
+        default="qr.png",
+        help="Name of generated QR code PNG file.",
+    )
+    create_parser.add_argument(
+        "--from-yaml",
+        default="",
+        help="Specify YAML file from which to create QR code.",
+    )
+
+    # --- Version Subcommand ---
+    subparsers.add_parser("version", help="Show version and exit.")
+
+    # --- API Subcommand ---
+    subparsers.add_parser("api", help="Start the API server.")
+
+    # Check if no arguments were passed
+    if len(sys.argv) == 1:
+        parser.print_help(sys.stderr)
+        sys.exit(1)
+
+    args = parser.parse_args()
+
+    # Routing logic
+    if args.command == "create":
+        create_command(args)
+    elif args.command == "version":
+        print(f"py-epc-qr v{__version__}")
+    elif args.command == "api":
+        print("Starting API server...")
+        # Add your API start logic here
+    else:
+        # This catches cases where a subcommand is missing
+        # even if flags were passed
+        parser.print_help()

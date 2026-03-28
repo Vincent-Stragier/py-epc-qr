@@ -1,6 +1,9 @@
 """Core functionality that converts epc qr code format to qr code image."""
 
-import qrcode
+import io
+import pathlib
+
+import pyqrcode
 import yaml
 
 from py_epc_qr.checks import (
@@ -17,7 +20,8 @@ from py_epc_qr.constants import ALLOWED_KEYS, ENCODINGS, ROW_MAPPING
 
 class epc_qr:
     """
-    Class containing epc qr code specification and its conversion to image/text.
+    Class containing epc qr code specification and
+    its conversion to image/text.
     """
 
     def __init__(
@@ -68,21 +72,89 @@ class epc_qr:
                 res += "\n"
         return res
 
-    def to_qr(self, file_name: str = "qr.png"):
+    def to_qr(self, file_name: str = "qr.png") -> None:
         """
         Write EPC-compliant string to png image `file_name`
         """
-        qr = qrcode.QRCode(
-            version=6,
-            error_correction=qrcode.constants.ERROR_CORRECT_M,
+        file_extension = pathlib.Path(file_name).suffix
+
+        qr = pyqrcode.create(
+            self.to_str(),
+            error="H",
+            version=None,
+            mode=None,
+            encoding=self.resolve_encoding(),
         )
-        qr.add_data(self.to_str())
-        qr.make()
-        img = qr.make_image()
-        img.save(file_name)
-        print("created image")
+
+        match file_extension:
+            case ".png":
+                qr.png(file_name, scale=8)
+            case ".svg":
+                qr.svg(file_name, scale=8)
+            case ".eps":
+                qr.eps(file_name, scale=8)
+            case _:
+                raise ValueError(
+                    f"Unsupported file extension: {file_extension}"
+                )
+
+    def to_qr_io(self, extension: str) -> io.BytesIO:
+        """
+        Return QR code as in-memory PNG file.
+        """
+        qr = pyqrcode.create(
+            self.to_str(),
+            error="H",
+            version=None,
+            mode=None,
+            encoding=self.resolve_encoding(),
+        )
+        buffer = io.BytesIO()
+
+        match extension:
+            case ".png":
+                qr.png(buffer, scale=8)
+            case ".svg":
+                qr.svg(buffer, scale=8)
+            case ".eps":
+                qr.eps(buffer, scale=8)
+            case _:
+                raise ValueError(f"Unsupported file extension: {extension}")
+
+        buffer.seek(0)
+        return buffer
+
+    def to_qr_base64_png(self) -> str:
+        """
+        Return EPC-compliant string as QR code in memory.
+        """
+        qr = pyqrcode.create(
+            self.to_str(),
+            error="H",
+            version=None,
+            mode=None,
+            encoding=self.resolve_encoding(),
+        )
+
+        return qr.png_as_base64_str()
 
     # Properties of class
+    def to_qr_terminal_text(self) -> str:
+        """
+        Return terminal text representation of the QR code.
+        """
+        qr = pyqrcode.create(
+            self.to_str(),
+            error="H",
+            version=None,
+            mode=None,
+            encoding=self.resolve_encoding(),
+        )
+        return qr.terminal(
+            module_color="black",
+            background="white",
+            quiet_zone=4,
+        )
 
     @property
     def version(self) -> str:
@@ -183,10 +255,13 @@ class epc_qr:
 
 class consumer_epc_qr(epc_qr):
     """
-    Standard consumer EPC QR code for IBAN-based wire transfer within European economic area.
+    Standard consumer EPC QR code for IBAN-based wire transfer
+    within European economic area.
     """
 
-    def __init__(self, beneficiary: str, iban: str, amount: float, remittance: str):
+    def __init__(
+        self, beneficiary: str, iban: str, amount: float, remittance: str
+    ):
         """Initialize"""
         super().__init__(
             version="002",
@@ -204,10 +279,11 @@ class consumer_epc_qr(epc_qr):
     @classmethod
     def from_yaml(cls, file_name: str):
         """Create from yaml file"""
-        with open(file_name, "r") as file:
+        with open(file_name) as file:
             data = yaml.safe_load(file)
         if not sorted(list(data.keys())) == sorted(ALLOWED_KEYS):
             raise AssertionError(
-                f"yaml template has incorrect entries (allowed are {ALLOWED_KEYS})"
+                "yaml template has incorrect "
+                f"entries (allowed are {ALLOWED_KEYS})"
             )
         return cls(**data)

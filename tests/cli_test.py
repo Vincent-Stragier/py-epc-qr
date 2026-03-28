@@ -17,7 +17,9 @@ def test_app_from_yaml():
     When creating the QR code
     Then everything works as intended
     """
-    result = runner.invoke(app, ["create", "--from-yaml", "tests/data/template.yaml"])
+    result = runner.invoke(
+        app, ["create", "--from-yaml", "tests/data/template.yaml"]
+    )
     assert result.exit_code == 0
 
 
