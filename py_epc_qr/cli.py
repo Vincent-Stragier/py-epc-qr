@@ -15,6 +15,7 @@ from py_epc_qr.checks import (
     validate_prompt,
 )
 from py_epc_qr.transaction import consumer_epc_qr
+from py_epc_qr.wsgi_api import serve_wsgi_api
 
 
 def robust_prompt(text, val_func, error_msg, converter=str) -> typing.Any:
@@ -116,6 +117,22 @@ def main():
         help="Port to bind the API server to.",
     )
 
+    # --- WSGI API Subcommand ---
+    api_parser = subparsers.add_parser(
+        "wsgi-api", help="Start the WSGI API server."
+    )
+    api_parser.add_argument(
+        "--host",
+        default="0.0.0.0",
+        help="Host to bind the WSGI API server to.",
+    )
+    api_parser.add_argument(
+        "--port",
+        default=8000,
+        type=int,
+        help="Port to bind the WSGI API server to.",
+    )
+
     # Check if no arguments were passed
     if len(sys.argv) == 1:
         parser.print_help(sys.stderr)
@@ -133,6 +150,10 @@ def main():
     elif args.command == "api":
         print("Starting API server...")
         serve_api(host=args.host, port=args.port)
+
+    elif args.command == "wsgi-api":
+        print("Starting WSGI API server...")
+        serve_wsgi_api(host=args.host, port=args.port)
 
     else:
         # This catches cases where a subcommand is missing

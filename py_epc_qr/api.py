@@ -51,7 +51,10 @@ async def generate_qr(
         return JSONResponse(
             status_code=400,
             content={
-                "error": f"Invalid format '{format}'. Supported: png, png_base64, svg, eps."
+                "error": (
+                    f"Invalid format '{format}'. "
+                    "Supported: png, png_base64, svg, eps."
+                )
             },
         )
 
@@ -62,7 +65,10 @@ async def generate_qr(
         # RETURN a clean, safe message to the user
         raise HTTPException(
             status_code=400,
-            detail="Could not generate QR code. Please check that your IBAN and amount are valid.",
+            detail=(
+                "Could not generate QR code. "
+                "Please check that your IBAN and amount are valid."
+            ),
         )
 
 
